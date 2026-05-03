@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BhaashaTrans — by Aayush</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#030007;--bg1:#07000f;--bg2:#0d001a;--bg3:#130025;--bg4:#1a0035;
+  --p1:#3300aa;--p2:#5500cc;--p3:#8800ff;--p4:#aa44ff;--p5:#cc88ff;--p6:#eeddff;
+  --pk:#ff00cc;--pk2:#ff44ff;--pk3:#ffaaff;
+  --tx1:#f0e8ff;--tx2:#cc99ff;--tx3:#9966cc;--tx4:#5533aa;--tx5:#2d1a55;
+  --glow-p:0 0 20px #6600ccaa;--glow-pk:0 0 20px #ff00ccaa;
+  --r:10px;--r2:14px;--font:'Syne',sans-serif;--mono:'Space Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg0);font-family:var(--font);color:var(--tx1);overflow-x:hidden}
+
+/* ── noise overlay ── */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.4}
+
+/* ── ambient blobs ── */
+.blob{position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;opacity:0.18}
+.blob1{width:400px;height:400px;background:#5500cc;top:-100px;left:-100px;animation:drift 12s ease-in-out infinite}
+.blob2{width:350px;height:350px;background:#aa00ff;bottom:-80px;right:-80px;animation:drift 15s ease-in-out infinite reverse}
+.blob3{width:200px;height:200px;background:#ff00cc;top:40%;left:50%;animation:drift 10s ease-in-out infinite 3s}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-30px)}}
+
+/* ── shimmer animation ── */
+@keyframes shimmer{0%{background-position:-400% center}100%{background-position:400% center}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes floatUp{0%{transform:translateY(20px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes glow{0%,100%{box-shadow:var(--glow-p)}50%{box-shadow:0 0 40px #aa00ffcc}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes xpPop{0%{transform:scale(1)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── layout ── */
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ── header ── */
+header{background:linear-gradient(180deg,#0a0018,transparent);border-bottom:1px solid #2a005588;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(20px)}
+.brand{display:flex;flex-direction:column;gap:1px}
+.brand-name{font-size:22px;font-weight:800;background:linear-gradient(90deg,#cc88ff,#ff44ff,#cc88ff);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 4s linear infinite;letter-spacing:-0.5px}
+.brand-sub{font-size:10px;color:var(--tx4);font-family:var(--mono);letter-spacing:1.5px}
+.header-right{display:flex;align-items:center;gap:12px}
+.user-chip{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--p2);border-radius:40px;padding:5px 12px 5px 6px;box-shadow:var(--glow-p)}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--p2),var(--pk));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;border:2px solid var(--p4);flex-shrink:0}
+.uname{font-size:12px;color:var(--p5);font-weight:600}
+.xp-chip{display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--p2);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--pk2);font-family:var(--mono)}
+.lvl-badge{background:linear-gradient(135deg,var(--p2),var(--p3));color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;border:1px solid var(--p4);box-shadow:0 0 8px #8800ff88}
+
+/* ── nav ── */
+nav{display:flex;background:var(--bg1);border-bottom:1px solid #1a0035;padding:0 24px}
+.nav-tab{padding:11px 18px;font-size:12px;font-weight:600;color:var(--tx4);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;letter-spacing:0.5px;text-transform:uppercase}
+.nav-tab.active{color:var(--p5);border-bottom-color:var(--p3);text-shadow:0 0 10px var(--p3)}
+.nav-tab:hover:not(.active){color:var(--tx3)}
+
+/* ── main content ── */
+.page{display:none;animation:fadeIn 0.3s ease}
+.page.active{display:block}
+.container{max-width:1100px;margin:0 auto;padding:20px 24px}
+
+/* ── translate page ── */
+.translate-grid{display:grid;grid-template-columns:1fr 300px;gap:16px}
+
+/* ── glass card ── */
+.card{background:var(--bg2);border:1px solid #2d005588;border-radius:var(--r2);overflow:hidden;position:relative}
+.card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#ffffff05,transparent);pointer-events:none}
+.card-header{background:linear-gradient(90deg,var(--bg3),var(--bg2));border-bottom:1px solid #2d005566;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:11px;font-weight:700;color:var(--tx3);letter-spacing:1.5px;text-transform:uppercase}
+.card-body{padding:16px}
+
+/* ── mode buttons ── */
+.mode-row{display:flex;gap:8px;margin-bottom:14px}
+.mode-btn{flex:1;padding:9px;border-radius:var(--r);font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--p1);background:var(--bg3);color:var(--tx4);transition:all 0.2s;letter-spacing:0.3px;font-family:var(--font)}
+.mode-btn.active{background:linear-gradient(135deg,var(--p1),var(--p2));color:var(--p6);border-color:var(--p4);box-shadow:var(--glow-p)}
+.mode-btn:hover:not(.active){border-color:var(--p3);color:var(--tx2)}
+
+/* ── input area ── */
+.input-wrap{position:relative;margin-bottom:12px}
+.input-border{position:absolute;inset:-1px;border-radius:11px;background:linear-gradient(135deg,var(--p2),var(--pk),var(--p2));background-size:200% 200%;animation:shimmer 6s linear infinite;opacity:0.5;pointer-events:none}
+.inp-inner{position:relative;background:var(--bg3);border-radius:var(--r);overflow:hidden}
+textarea{width:100%;background:transparent;border:none;outline:none;color:var(--tx1);font-size:14px;padding:14px 44px 14px 14px;resize:none;height:110px;line-height:1.6;font-family:var(--font)}
+textarea::placeholder{color:var(--tx5)}
+.mic-btn{position:absolute;bottom:10px;right:10px;width:32px;height:32px;border-radius:50%;background:var(--bg4);border:1px solid var(--p2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;color:var(--p4)}
+.mic-btn:hover{background:var(--p2);box-shadow:var(--glow-p)}
+.mic-btn.recording{background:linear-gradient(135deg,#cc0044,#ff0066);border-color:#ff4488;box-shadow:0 0 20px #ff006688;animation:pulse 1s infinite}
+.mic-icon{width:16px;height:16px;fill:currentColor}
+
+/* ── translate button ── */
+.translate-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--p2),var(--p3),var(--pk));color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);letter-spacing:0.5px;box-shadow:0 4px 20px #6600cc66,var(--glow-p);transition:all 0.2s;position:relative;overflow:hidden;margin-bottom:14px}
+.translate-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff22,transparent);background-size:200% 100%;animation:shimmer 3s infinite}
+.translate-btn:hover{box-shadow:0 4px 30px #8800ffaa,0 0 40px #aa00ff66;transform:translateY(-1px)}
+.translate-btn:active{transform:translateY(0)}
+.translate-btn:disabled{opacity:0.6;cursor:not-allowed;transform:none}
+
+/* ── loading ── */
+.loading-dots{display:flex;gap:6px;align-items:center;justify-content:center;padding:20px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--p4);animation:pulse 1.2s infinite}
+.dot:nth-child(2){animation-delay:0.2s}
+.dot:nth-child(3){animation-delay:0.4s}
+
+/* ── result boxes ── */
+.result-box{background:var(--bg3);border:1px solid #2d005566;border-radius:var(--r);overflow:hidden;margin-bottom:10px}
+.result-header{background:linear-gradient(90deg,var(--bg4),var(--bg3));border-bottom:1px solid #1a0035;padding:8px 14px;display:flex;align-items:center;justify-content:space-between}
+.result-lang{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--tx3);letter-spacing:0.8px}
+.lang-dot{width:7px;height:7px;border-radius:50%;background:var(--p3);box-shadow:0 0 8px var(--p3);animation:pulse 2s infinite}
+.lang-dot.pink{background:var(--pk);box-shadow:0 0 8px var(--pk)}
+.result-text{padding:12px 14px;font-size:14px;color:var(--p5);line-height:1.7;min-height:48px}
+.result-text.empty{color:var(--tx5);font-style:italic;font-size:13px}
+.result-actions{padding:6px 14px 10px;display:flex;gap:6px}
+.action-btn{font-size:10px;font-weight:600;color:var(--tx4);cursor:pointer;background:var(--bg4);border:1px solid var(--p1);border-radius:6px;padding:3px 10px;transition:all 0.2s;font-family:var(--mono)}
+.action-btn:hover{color:var(--p5);border-color:var(--p3)}
+
+/* ── xp pill ── */
+.xp-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.xp-earned{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--pk2);background:var(--bg3);border:1px solid var(--pk);border-radius:20px;padding:4px 12px;opacity:0;transition:all 0.4s;font-family:var(--mono)}
+.xp-earned.show{opacity:1;animation:xpPop 0.4s ease}
+.translate-count{font-size:11px;color:var(--tx5);font-family:var(--mono)}
+
+/* ── sidebar ── */
+.sidebar{display:flex;flex-direction:column;gap:14px}
+
+/* ── level card ── */
+.level-orb{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--p2),var(--p3));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;border:2px solid var(--p5);box-shadow:var(--glow-p),0 0 0 4px #3300aa33;flex-shrink:0;animation:glow 3s infinite}
+.level-info{flex:1}
+.level-name{font-size:13px;font-weight:700;color:var(--p5)}
+.level-sub{font-size:10px;color:var(--tx4);margin:2px 0 6px;font-family:var(--mono)}
+.xp-bar-track{height:6px;background:var(--bg1);border-radius:3px;overflow:hidden}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,var(--p2),var(--pk));border-radius:3px;box-shadow:0 0 8px var(--pk);transition:width 0.6s ease}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stat{background:var(--bg3);border:1px solid #1a0035;border-radius:var(--r);padding:10px;text-align:center}
+.stat-val{font-size:20px;font-weight:800;color:var(--p5);text-shadow:0 0 10px var(--p3)}
+.stat-label{font-size:9px;color:var(--tx5);margin-top:2px;text-transform:uppercase;letter-spacing:0.8px;font-family:var(--mono)}
+
+/* ── leaderboard ── */
+.lb-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;transition:background 0.2s;cursor:default}
+.lb-row:hover{background:var(--bg3)}
+.lb-row.me{background:linear-gradient(90deg,#1a004088,#2d006088);border:1px solid #4400aa66}
+.lb-rank{font-size:12px;color:var(--tx5);width:18px;text-align:center;flex-shrink:0;font-family:var(--mono)}
+.rank-gold{background:linear-gradient(90deg,#ffd700,#ffaa00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:700}
+.rank-silver{color:#c0c0c0;font-weight:700}
+.rank-bronze{color:#cd7f32;font-weight:700}
+.lb-av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--p3));display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--p6);flex-shrink:0;border:1px solid var(--p2)}
+.lb-name{flex:1;font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-row.me .lb-name{color:var(--p6);font-weight:700}
+.lb-xp{font-size:10px;color:var(--tx4);font-family:var(--mono);white-space:nowrap}
+.lb-row.me .lb-xp{color:var(--pk2)}
+.lb-lvl{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--p2),var(--p3));display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;flex-shrink:0;box-shadow:0 0 6px #8800ff66}
+
+/* ── leaderboard page ── */
+.lb-tabs{display:flex;gap:8px;margin-bottom:20px}
+.lb-tab{padding:8px 20px;background:var(--bg2);border:1px solid var(--p1);border-radius:var(--r);font-size:12px;font-weight:700;color:var(--tx4);cursor:pointer;transition:all 0.2s;font-family:var(--font);text-transform:uppercase;letter-spacing:0.5px}
+.lb-tab.active{background:linear-gradient(135deg,var(--p1),var(--p2));color:var(--p6);border-color:var(--p4);box-shadow:var(--glow-p)}
+.lb-full-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--r);background:var(--bg2);border:1px solid #1a003566;margin-bottom:8px;transition:all 0.2s}
+.lb-full-row:hover{border-color:var(--p2);background:var(--bg3)}
+.lb-full-row.me{background:linear-gradient(90deg,var(--bg3),var(--bg4));border-color:var(--p2);box-shadow:var(--glow-p)}
+.lb-big-rank{font-size:20px;font-weight:800;width:32px;text-align:center;flex-shrink:0;font-family:var(--mono)}
+.lb-big-av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--p3));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;border:2px solid var(--p2)}
+.lb-big-info{flex:1}
+.lb-big-name{font-size:14px;font-weight:700;color:var(--tx1)}
+.lb-big-stats{font-size:11px;color:var(--tx4);font-family:var(--mono);margin-top:2px}
+.lb-big-xp{font-size:18px;font-weight:800;color:var(--p5);font-family:var(--mono);text-shadow:0 0 10px var(--p3)}
+.lb-full-row.me .lb-big-name{color:var(--p6)}
+.lb-full-row.me .lb-big-xp{color:var(--pk2);text-shadow:0 0 10px var(--pk)}
+
+/* ── history page ── */
+.history-item{background:var(--bg2);border:1px solid #1a003566;border-radius:var(--r);padding:14px 16px;margin-bottom:10px;transition:all 0.2s;animation:fadeIn 0.3s ease}
+.history-item:hover{border-color:var(--p2);background:var(--bg3)}
+.h-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.h-original{font-size:13px;color:var(--tx3);font-style:italic}
+.h-translation{font-size:14px;color:var(--p5);line-height:1.6;margin-bottom:6px}
+.h-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.h-pill{font-size:10px;font-weight:700;background:var(--bg4);border:1px solid var(--p1);border-radius:6px;padding:2px 8px;color:var(--tx3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.5px}
+.h-time{font-size:10px;color:var(--tx5);font-family:var(--mono)}
+.h-xp{font-size:10px;color:var(--pk2);font-family:var(--mono)}
+
+/* ── badges page ── */
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.badge-card{background:var(--bg2);border:1px solid #1a003566;border-radius:var(--r2);padding:20px 16px;text-align:center;transition:all 0.3s;cursor:default}
+.badge-card.earned{border-color:var(--p2);box-shadow:var(--glow-p)}
+.badge-card.earned:hover{transform:translateY(-3px);box-shadow:0 0 30px #6600ccaa}
+.badge-card.locked{opacity:0.4;filter:grayscale(0.6)}
+.badge-icon{font-size:36px;margin-bottom:10px;display:block}
+.badge-name{font-size:13px;font-weight:700;color:var(--p5);margin-bottom:4px}
+.badge-desc{font-size:11px;color:var(--tx4);font-family:var(--mono)}
+.badge-req{font-size:10px;color:var(--tx5);margin-top:4px;font-family:var(--mono)}
+
+/* ── toast ── */
+.toast{position:fixed;bottom:24px;right:24px;background:linear-gradient(135deg,var(--bg3),var(--bg4));border:1px solid var(--p3);border-radius:var(--r);padding:12px 20px;color:var(--p5);font-size:13px;font-weight:600;box-shadow:var(--glow-p);z-index:999;display:none;animation:slideIn 0.3s ease}
+.toast.show{display:flex;align-items:center;gap:8px}
+
+/* ── voice indicator ── */
+.voice-indicator{display:none;align-items:center;gap:8px;padding:8px 14px;background:linear-gradient(90deg,#1a002200,#cc004422,#1a002200);border:1px solid #cc004466;border-radius:var(--r);margin-bottom:10px;font-size:12px;color:#ff88aa;font-family:var(--mono)}
+.voice-indicator.show{display:flex}
+.voice-waves{display:flex;gap:3px;align-items:center;height:16px}
+.wave{width:3px;background:#ff4488;border-radius:2px;animation:waveAnim 0.8s ease-in-out infinite}
+.wave:nth-child(2){animation-delay:0.1s;height:10px}
+.wave:nth-child(3){animation-delay:0.2s;height:14px}
+.wave:nth-child(4){animation-delay:0.3s;height:8px}
+.wave:nth-child(5){animation-delay:0.4s;height:12px}
+@keyframes waveAnim{0%,100%{transform:scaleY(0.5)}50%{transform:scaleY(1.5)}}
+
+/* ── scroll ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg0)}
+::-webkit-scrollbar-thumb{background:var(--p1);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--p2)}
+
+/* ── responsive ── */
+@media(max-width:768px){
+  .translate-grid{grid-template-columns:1fr}
+  .sidebar{display:none}
+  nav{overflow-x:auto}
+  .nav-tab{white-space:nowrap;font-size:11px;padding:10px 14px}
+  .lb-tabs{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-name">BhaashaTrans ✦</div>
+      <div class="brand-sub">by Aayush</div>
+    </div>
+    <div class="header-right">
+      <div class="xp-chip">⚡ <span id="header-xp">0</span> XP</div>
+      <div class="lvl-badge" id="header-lvl">Lvl 1</div>
+      <div class="user-chip">
+        <div class="avatar">AY</div>
+        <span class="uname">aayush</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-tab active" onclick="showPage('translate')">Translate</div>
+    <div class="nav-tab" onclick="showPage('history')">History</div>
+    <div class="nav-tab" onclick="showPage('leaderboard')">Leaderboard</div>
+    <div class="nav-tab" onclick="showPage('badges')">Badges</div>
+  </nav>
+
+  <!-- ══════════ TRANSLATE PAGE ══════════ -->
+  <div id="page-translate" class="page active">
+    <div class="container">
+      <div class="translate-grid">
+
+        <!-- MAIN TRANSLATOR -->
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-header">
+              <span class="card-title">Translation Mode</span>
+              <div class="xp-earned" id="xp-earned-pill">⚡ +10 XP earned!</div>
+            </div>
+            <div class="card-body">
+              <div class="mode-row">
+                <button class="mode-btn active" id="btn-standard" onclick="setMode('standard')">Standard Hindi</button>
+                <button class="mode-btn" id="btn-hinglish" onclick="setMode('hinglish')">Hinglish</button>
+                <button class="mode-btn" id="btn-slang" onclick="setMode('slang')">Slang + Urban</button>
+              </div>
+
+              <!-- Voice indicator -->
+              <div class="voice-indicator" id="voice-indicator">
+                <div class="voice-waves">
+                  <div class="wave" style="height:6px"></div>
+                  <div class="wave"></div>
+                  <div class="wave"></div>
+                  <div class="wave"></div>
+                  <div class="wave"></div>
+                </div>
+                Listening... speak now
+              </div>
+
+              <!-- Input -->
+              <div class="input-wrap">
+                <div class="input-border"></div>
+                <div class="inp-inner">
+                  <textarea id="input-text" placeholder="Type English text here… or use the mic 🎤" rows="4"></textarea>
+                  <button class="mic-btn" id="mic-btn" onclick="toggleMic()" title="Voice input">
+                    <svg class="mic-icon" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <button class="translate-btn" id="translate-btn" onclick="translate()">
+                Translate Now ✦
+              </button>
+
+              <!-- Results -->
+              <div id="results-area">
+                <div class="result-box">
+                  <div class="result-header">
+                    <div class="result-lang"><div class="lang-dot"></div> Standard Hindi</div>
+                    <div class="action-btn" onclick="copyText('result-standard')">Copy</div>
+                  </div>
+                  <div class="result-text empty" id="result-standard">Translation will appear here…</div>
+                  <div class="result-actions">
+                    <div class="action-btn" onclick="speakText('result-standard', 'hi-IN')">🔊 Listen</div>
+                  </div>
+                </div>
+
+                <div class="result-box">
+                  <div class="result-header">
+                    <div class="result-lang"><div class="lang-dot pink"></div> Hinglish</div>
+                    <div class="action-btn" onclick="copyText('result-hinglish')">Copy</div>
+                  </div>
+                  <div class="result-text empty" id="result-hinglish">Translation will appear here…</div>
+                  <div class="result-actions">
+                    <div class="action-btn" onclick="speakText('result-hinglish', 'hi-IN')">🔊 Listen</div>
+                  </div>
+                </div>
+
+                <div class="result-box" id="slang-box" style="display:none">
+                  <div class="result-header">
+                    <div class="result-lang"><div class="lang-dot" style="background:#ff8c00;box-shadow:0 0 8px #ff8c00"></div> Slang / Urban</div>
+                    <div class="action-btn" onclick="copyText('result-slang')">Copy</div>
+                  </div>
+                  <div class="result-text empty" id="result-slang">Translation will appear here…</div>
+                  <div class="result-actions">
+                    <div class="action-btn" onclick="speakText('result-slang', 'hi-IN')">🔊 Listen</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="xp-row" style="margin-top:12px">
+                <div class="translate-count" id="translate-count">0 translations this session</div>
+                <div style="font-size:11px;color:var(--tx5);font-family:var(--mono)" id="total-xp-display">0 XP total</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+          <!-- Level card -->
+          <div class="card">
+            <div class="card-header"><span class="card-title">Your Progress</span></div>
+            <div class="card-body">
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+                <div class="level-orb" id="level-orb">1</div>
+                <div class="level-info">
+                  <div class="level-name" id="level-name">Naya Shagird</div>
+                  <div class="level-sub" id="level-sub">0 / 100 XP → Lvl 2</div>
+                  <div class="xp-bar-track"><div class="xp-bar-fill" id="xp-bar" style="width:0%"></div></div>
+                </div>
+              </div>
+              <div class="stat-grid">
+                <div class="stat"><div class="stat-val" id="stat-translations">0</div><div class="stat-label">Translations</div></div>
+                <div class="stat"><div class="stat-val" id="stat-xp">0</div><div class="stat-label">Total XP</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini leaderboard -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Top Translators</span>
+              <div class="action-btn" onclick="showPage('leaderboard')">See all →</div>
+            </div>
+            <div class="card-body" id="mini-leaderboard" style="padding:8px 12px"></div>
+          </div>
+
+          <!-- Recent -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Recent</span>
+              <div class="action-btn" onclick="showPage('history')">History →</div>
+            </div>
+            <div class="card-body" id="recent-translations" style="padding:8px 12px;font-size:11px;color:var(--tx5);font-family:var(--mono)">No translations yet…</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ HISTORY PAGE ══════════ -->
+  <div id="page-history" class="page">
+    <div class="container">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <h2 style="font-size:22px;font-weight:800;color:var(--p5)">Translation History</h2>
+        <div class="action-btn" onclick="clearHistory()" style="padding:6px 16px;font-size:12px;color:#ff6688;border-color:#ff334466">Clear All</div>
+      </div>
+      <div id="history-list"><div style="text-align:center;color:var(--tx5);padding:60px 0;font-family:var(--mono)">No history yet — translate something!</div></div>
+    </div>
+  </div>
+
+  <!-- ══════════ LEADERBOARD PAGE ══════════ -->
+  <div id="page-leaderboard" class="page">
+    <div class="container">
+      <h2 style="font-size:22px;font-weight:800;color:var(--p5);margin-bottom:20px">Leaderboard</h2>
+      <div class="lb-tabs">
+        <div class="lb-tab active" onclick="setLbTab('week',this)">This Week</div>
+        <div class="lb-tab" onclick="setLbTab('month',this)">This Month</div>
+        <div class="lb-tab" onclick="setLbTab('all',this)">All Time</div>
+      </div>
+      <div id="leaderboard-list"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ BADGES PAGE ══════════ -->
+  <div id="page-badges" class="page">
+    <div class="container">
+      <h2 style="font-size:22px;font-weight:800;color:var(--p5);margin-bottom:8px">Badges & Achievements</h2>
+      <p style="color:var(--tx4);margin-bottom:20px;font-family:var(--mono);font-size:12px">Earn XP and translate to unlock badges</p>
+      <div class="badges-grid" id="badges-grid"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const STATE = {
+  xp: 0,
+  level: 1,
+  translations: 0,
+  mode: 'standard',
+  history: [],
+  isRecording: false,
+  recognition: null
+};
+
+const LEVELS = [
+  {min:0,name:'Naya Shagird',next:100},
+  {min:100,name:'Bolne Wala',next:300},
+  {min:300,name:'Bhaasha Learner',next:600},
+  {min:600,name:'Shabdkosh Pro',next:1000},
+  {min:1000,name:'Hindi Warrior',next:1500},
+  {min:1500,name:'Hinglish Master',next:2200},
+  {min:2200,name:'Urban Pandit',next:3000},
+  {min:3000,name:'Gyaani Legend',next:4200},
+  {min:4200,name:'Bhaasha God',next:6000},
+  {min:6000,name:'Vishwa Guru',next:Infinity}
+];
+
+const LEADERBOARD_DATA = {
+  week:[
+    {rank:1,name:'priya_r',initials:'PR',xp:3410,translations:341,level:8},
+    {rank:2,name:'dev_monk',initials:'DM',xp:2870,translations:287,level:7},
+    {rank:3,name:'sneha_n',initials:'SN',xp:2210,translations:221,level:7},
+    {rank:4,name:'rahul_v',initials:'RV',xp:1980,translations:198,level:6},
+    {rank:5,name:'aayush',initials:'AY',xp:0,translations:0,level:1,isMe:true},
+    {rank:6,name:'kiran_p',initials:'KP',xp:990,translations:99,level:5},
+    {rank:7,name:'neha_s',initials:'NS',xp:880,translations:88,level:4},
+    {rank:8,name:'amit_k',initials:'AK',xp:760,translations:76,level:4},
+    {rank:9,name:'pooja_m',initials:'PM',xp:640,translations:64,level:3},
+    {rank:10,name:'ravi_t',initials:'RT',xp:520,translations:52,level:3},
+  ],
+  month:[],all:[]
+};
+LEADERBOARD_DATA.month = LEADERBOARD_DATA.week.map(u=>({...u,xp:u.isMe?0:u.xp*4,translations:u.isMe?0:u.translations*4}));
+LEADERBOARD_DATA.all   = LEADERBOARD_DATA.week.map(u=>({...u,xp:u.isMe?0:u.xp*10,translations:u.isMe?0:u.translations*10}));
+
+const BADGES = [
+  {id:'first',icon:'🌟',name:'First Step',desc:'Complete your first translation',req:'1 translation',check:s=>s.translations>=1},
+  {id:'ten',icon:'🔥',name:'On Fire',desc:'Complete 10 translations',req:'10 translations',check:s=>s.translations>=10},
+  {id:'fifty',icon:'⚡',name:'Lightning Translator',desc:'Complete 50 translations',req:'50 translations',check:s=>s.translations>=50},
+  {id:'hundred',icon:'💯',name:'Century Club',desc:'Complete 100 translations',req:'100 translations',check:s=>s.translations>=100},
+  {id:'xp500',icon:'🏆',name:'XP Hunter',desc:'Earn 500 XP',req:'500 XP',check:s=>s.xp>=500},
+  {id:'xp1000',icon:'👑',name:'Royale Status',desc:'Earn 1000 XP',req:'1000 XP',check:s=>s.xp>=1000},
+  {id:'voice',icon:'🎤',name:'Voice Starter',desc:'Use voice translation once',req:'Use mic feature',check:s=>s.usedVoice},
+  {id:'slang',icon:'🤙',name:'Urban Vibe',desc:'Use Slang mode 5 times',req:'5 slang translations',check:s=>s.slangCount>=5},
+  {id:'hinglish',icon:'🔀',name:'Hinglish King',desc:'Use Hinglish mode 10 times',req:'10 Hinglish translations',check:s=>s.hinglishCount>=10},
+  {id:'lvl5',icon:'🎯',name:'Level 5 Unlocked',desc:'Reach level 5',req:'Level 5',check:s=>s.level>=5},
+];
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const tabs={translate:0,history:1,leaderboard:2,badges:3};
+  document.querySelectorAll('.nav-tab')[tabs[id]].classList.add('active');
+  if(id==='history') renderHistory();
+  if(id==='leaderboard') renderLeaderboard('week');
+  if(id==='badges') renderBadges();
+}
+
+// ═══════════════════════════════════════════
+// TRANSLATION (Claude API)
+// ═══════════════════════════════════════════
+let currentMode = 'standard';
+function setMode(m){
+  currentMode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+m).classList.add('active');
+  document.getElementById('slang-box').style.display = m==='slang'?'block':'none';
+}
+
+async function translate(){
+  const text = document.getElementById('input-text').value.trim();
+  if(!text){ showToast('⚠️ Type some English text first!'); return; }
+
+  const btn = document.getElementById('translate-btn');
+  btn.disabled = true;
+  btn.textContent = 'Translating…';
+
+  setResultLoading();
+
+  try {
+    const prompt = buildPrompt(text, currentMode);
+    const response = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`You are BhaashaTrans, an expert English-to-Hindi translator. You specialize in:
+1. Standard Hindi: Formal, correct Devanagari script Hindi
+2. Hinglish: Casual romanized Hindi-English hybrid (mix of both languages in Roman script)
+3. Slang/Urban Hindi: Street-style, Gen-Z Indian slang mixing Urban Dictionary-style expressions with desi flavor
+
+Always respond ONLY with a JSON object, no explanation, no markdown. Format:
+{"standard":"...","hinglish":"...","slang":"..."}
+
+For standard: Use proper Devanagari script (Unicode).
+For hinglish: Roman script mixing Hindi + English naturally as Indians speak.
+For slang: Ultra-casual Gen-Z desi vibe, use current Indian slang terms.`,
+        messages:[{role:'user',content:`Translate this English text: "${text}"`}]
+      })
+    });
+
+    const data = await response.json();
+    const rawText = data.content.map(c=>c.text||'').join('');
+    
+    let parsed;
+    try {
+      const cleaned = rawText.replace(/```json|```/g,'').trim();
+      parsed = JSON.parse(cleaned);
+    } catch(e){
+      // fallback parse
+      parsed = {
+        standard: extractField(rawText,'standard') || 'Translation unavailable',
+        hinglish:  extractField(rawText,'hinglish')  || 'Translation unavailable',
+        slang:     extractField(rawText,'slang')     || 'Translation unavailable'
+      };
+    }
+
+    setResult('result-standard', parsed.standard || '—');
+    setResult('result-hinglish',  parsed.hinglish  || '—');
+    setResult('result-slang',     parsed.slang     || '—');
+
+    // XP & stats
+    addXP(10);
+    STATE.translations++;
+    if(currentMode==='slang') STATE.slangCount = (STATE.slangCount||0)+1;
+    if(currentMode==='hinglish') STATE.hinglishCount = (STATE.hinglishCount||0)+1;
+
+    // History
+    STATE.history.unshift({
+      id: Date.now(),
+      original: text,
+      standard: parsed.standard,
+      hinglish:  parsed.hinglish,
+      slang:     parsed.slang,
+      mode: currentMode,
+      time: new Date()
+    });
+    if(STATE.history.length>100) STATE.history.pop();
+
+    updateStats();
+    updateMiniLeaderboard();
+    updateRecent();
+    showXpPill();
+    checkBadges();
+
+  } catch(err) {
+    console.error(err);
+    showToast('❌ Translation failed. Check your connection.');
+    setResult('result-standard','Error — please try again');
+    setResult('result-hinglish', 'Error — please try again');
+    setResult('result-slang',    'Error — please try again');
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Translate Now ✦';
+}
+
+function extractField(text,field){
+  const m = text.match(new RegExp(`"${field}"\\s*:\\s*"([^"]+)"`));
+  return m?m[1]:null;
+}
+
+function buildPrompt(text,mode){
+  return `Translate: "${text}" — Mode: ${mode}`;
+}
+
+function setResultLoading(){
+  ['result-standard','result-hinglish','result-slang'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.className = 'result-text';
+    el.innerHTML = '<div class="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  });
+}
+
+function setResult(id,text){
+  const el = document.getElementById(id);
+  el.className = 'result-text';
+  el.textContent = text;
+}
+
+// ═══════════════════════════════════════════
+// VOICE INPUT
+// ═══════════════════════════════════════════
+function toggleMic(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition){ showToast('🎤 Voice input not supported in this browser. Try Chrome!'); return; }
+
+  const micBtn = document.getElementById('mic-btn');
+  const voiceInd = document.getElementById('voice-indicator');
+
+  if(STATE.isRecording){
+    STATE.recognition && STATE.recognition.stop();
+    STATE.isRecording = false;
+    micBtn.classList.remove('recording');
+    voiceInd.classList.remove('show');
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  STATE.recognition = recognition;
+
+  recognition.onstart = ()=>{
+    STATE.isRecording = true;
+    micBtn.classList.add('recording');
+    voiceInd.classList.add('show');
+    STATE.usedVoice = true;
+  };
+
+  recognition.onresult = (e)=>{
+    const transcript = e.results[0][0].transcript;
+    document.getElementById('input-text').value = transcript;
+    showToast('🎤 Got it! "'+transcript+'"');
+  };
+
+  recognition.onerror = ()=>{ showToast('🎤 Could not hear clearly, try again'); };
+
+  recognition.onend = ()=>{
+    STATE.isRecording = false;
+    micBtn.classList.remove('recording');
+    voiceInd.classList.remove('show');
+  };
+
+  recognition.start();
+}
+
+// ═══════════════════════════════════════════
+// XP & LEVEL SYSTEM
+// ═══════════════════════════════════════════
+function addXP(amount){
+  STATE.xp += amount;
+  const lvlIdx = LEVELS.findIndex(l=>STATE.xp < l.next);
+  STATE.level = lvlIdx === -1 ? LEVELS.length : lvlIdx + 1;
+  const lvl = LEVELS[STATE.level-1] || LEVELS[LEVELS.length-1];
+  const prev = LEVELS[STATE.level-2] || LEVELS[0];
+  const prevMin = prev.min;
+  const range = lvl.next - prevMin;
+  const progress = ((STATE.xp - prevMin) / range) * 100;
+
+  document.getElementById('xp-bar').style.width = Math.min(progress,100)+'%';
+  document.getElementById('level-orb').textContent = STATE.level;
+  document.getElementById('level-name').textContent = lvl.name;
+  document.getElementById('level-sub').textContent = `${STATE.xp} / ${lvl.next === Infinity ? '∞' : lvl.next} XP → Lvl ${STATE.level+1}`;
+  document.getElementById('header-xp').textContent = STATE.xp;
+  document.getElementById('header-lvl').textContent = 'Lvl '+STATE.level;
+
+  // Update leaderboard entry for aayush
+  LEADERBOARD_DATA.week.find(u=>u.isMe).xp = STATE.xp;
+  LEADERBOARD_DATA.week.find(u=>u.isMe).translations = STATE.translations;
+  LEADERBOARD_DATA.week.find(u=>u.isMe).level = STATE.level;
+}
+
+function updateStats(){
+  document.getElementById('stat-translations').textContent = STATE.translations;
+  document.getElementById('stat-xp').textContent = STATE.xp;
+  document.getElementById('translate-count').textContent = STATE.translations+' translation'+(STATE.translations!==1?'s':'')+' this session';
+  document.getElementById('total-xp-display').textContent = STATE.xp+' XP total';
+}
+
+function showXpPill(){
+  const pill = document.getElementById('xp-earned-pill');
+  pill.classList.add('show');
+  setTimeout(()=>pill.classList.remove('show'),2500);
+}
+
+// ═══════════════════════════════════════════
+// COPY & SPEAK
+// ═══════════════════════════════════════════
+function copyText(id){
+  const text = document.getElementById(id).textContent;
+  if(text && !text.includes('appear here')){
+    navigator.clipboard.writeText(text).then(()=>showToast('✓ Copied to clipboard!'));
+  }
+}
+
+function speakText(id, lang){
+  const text = document.getElementById(id).textContent;
+  if(!text || text.includes('appear here')){ showToast('Nothing to speak yet!'); return; }
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = lang;
+  utter.rate = 0.9;
+  window.speechSynthesis.speak(utter);
+}
+
+// ═══════════════════════════════════════════
+// MINI LEADERBOARD (SIDEBAR)
+// ═══════════════════════════════════════════
+function updateMiniLeaderboard(){
+  // Re-sort with aayush's current xp
+  const sorted = [...LEADERBOARD_DATA.week].sort((a,b)=>b.xp-a.xp);
+  sorted.forEach((u,i)=>u.rank=i+1);
+
+  const container = document.getElementById('mini-leaderboard');
+  const top5 = sorted.slice(0,5);
+  container.innerHTML = top5.map(u=>`
+    <div class="lb-row ${u.isMe?'me':''}">
+      <div class="lb-rank ${u.rank===1?'rank-gold':u.rank===2?'rank-silver':u.rank===3?'rank-bronze':''}">${u.rank}</div>
+      <div class="lb-av">${u.initials}</div>
+      <div class="lb-name">${u.isMe?u.name+' (you)':u.name}</div>
+      <div class="lb-lvl">${u.level}</div>
+      <div class="lb-xp">${u.xp.toLocaleString()} XP</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+// RECENT TRANSLATIONS (SIDEBAR)
+// ═══════════════════════════════════════════
+function updateRecent(){
+  const container = document.getElementById('recent-translations');
+  if(!STATE.history.length){ container.innerHTML='<span style="color:var(--tx5)">No translations yet…</span>'; return; }
+  const recent = STATE.history.slice(0,4);
+  container.innerHTML = recent.map(h=>`
+    <div style="border-bottom:1px solid #1a003544;padding:7px 0">
+      <div style="color:var(--tx4);font-size:10px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">"${h.original}"</div>
+      <div style="color:var(--p5);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h.standard}</div>
+      <div style="color:var(--pk2);font-size:9px;margin-top:2px">+10 XP · ${timeSince(h.time)}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+// HISTORY PAGE
+// ═══════════════════════════════════════════
+function renderHistory(){
+  const list = document.getElementById('history-list');
+  if(!STATE.history.length){
+    list.innerHTML='<div style="text-align:center;color:var(--tx5);padding:60px 0;font-family:var(--mono)">No history yet — translate something!</div>';
+    return;
+  }
+  list.innerHTML = STATE.history.map(h=>`
+    <div class="history-item">
+      <div class="h-row">
+        <div>
+          <div class="h-original">"${h.original}"</div>
+          <div class="h-translation" style="margin-top:6px">${h.standard}</div>
+          ${h.hinglish !== h.standard ? `<div class="h-translation" style="color:var(--pk3);font-size:13px">${h.hinglish}</div>` : ''}
+        </div>
+      </div>
+      <div class="h-footer">
+        <span class="h-pill">${h.mode}</span>
+        <span class="h-time">${h.time.toLocaleTimeString()}</span>
+        <span class="h-xp">+10 XP</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function clearHistory(){
+  if(!STATE.history.length) return;
+  STATE.history = [];
+  renderHistory();
+  showToast('🗑️ History cleared');
+}
+
+// ═══════════════════════════════════════════
+// LEADERBOARD PAGE
+// ═══════════════════════════════════════════
+let currentLbTab = 'week';
+function setLbTab(tab, el){
+  currentLbTab = tab;
+  document.querySelectorAll('.lb-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderLeaderboard(tab);
+}
+
+function renderLeaderboard(tab){
+  const data = [...LEADERBOARD_DATA[tab]].sort((a,b)=>b.xp-a.xp);
+  data.forEach((u,i)=>u.rank=i+1);
+  const container = document.getElementById('leaderboard-list');
+  const rankLabel = r => r===1?'rank-gold':r===2?'rank-silver':r===3?'rank-bronze':'';
+  const medal = r => r===1?'🥇':r===2?'🥈':r===3?'🥉':r;
+  container.innerHTML = data.map(u=>`
+    <div class="lb-full-row ${u.isMe?'me':''}">
+      <div class="lb-big-rank ${rankLabel(u.rank)}">${medal(u.rank)}</div>
+      <div class="lb-big-av" style="${u.isMe?'background:linear-gradient(135deg,#5500cc,#cc00ff);border-color:#aa44ff':''};">${u.initials}</div>
+      <div class="lb-big-info">
+        <div class="lb-big-name">${u.isMe?u.name+' (you)':u.name}</div>
+        <div class="lb-big-stats">Level ${u.level} · ${u.translations.toLocaleString()} translations</div>
+      </div>
+      <div class="lb-big-xp">${u.xp.toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+// BADGES PAGE
+// ═══════════════════════════════════════════
+function renderBadges(){
+  const grid = document.getElementById('badges-grid');
+  grid.innerHTML = BADGES.map(b=>{
+    const earned = b.check(STATE);
+    return `
+    <div class="badge-card ${earned?'earned':'locked'}">
+      <span class="badge-icon">${b.icon}</span>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+      <div class="badge-req">${earned?'✓ Unlocked':'Req: '+b.req}</div>
+    </div>`;
+  }).join('');
+}
+
+function checkBadges(){
+  BADGES.forEach(b=>{
+    const key = 'badge_notified_'+b.id;
+    if(b.check(STATE) && !STATE[key]){
+      STATE[key] = true;
+      setTimeout(()=>showToast(b.icon+' Badge unlocked: '+b.name+'!'),500);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function timeSince(date){
+  const s = Math.floor((Date.now()-date)/1000);
+  if(s<60) return s+'s ago';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  return Math.floor(s/3600)+'h ago';
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+updateMiniLeaderboard();
+updateStats();
+setMode('standard');
+document.getElementById('slang-box').style.display='none';
+</script>
+</body>
+</html>
